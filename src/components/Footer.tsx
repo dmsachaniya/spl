@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { league } from "@/data/league";
+import { teams } from "@/data/teams";
 import { demo } from "@/lib/season";
 
 export function Footer() {
   const { email, instagram, whatsapp } = league.contact;
+  const named = teams.filter((t) => !t.open).length;
   return (
     <footer className="foot" data-solid>
       <p className="foot-name">
@@ -21,7 +23,7 @@ export function Footer() {
       <p>{league.area}, {league.city}</p>
       {(league.draft || demo) && (
         <p className="foot-draft" id="draft">
-          This is a draft. The team names, dates, start times and match format shown here are samples until the committee confirms them.
+          This is a draft. {named} of the {teams.length} teams are in. The groups, dates, start times and match format shown here are samples until the committee confirms them.
           {demo && " Scores are made up, to show the site mid-tournament."}
         </p>
       )}

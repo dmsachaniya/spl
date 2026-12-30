@@ -5,7 +5,7 @@
 export const league = {
   /**
    * While this is true the site carries a small "Sample details" note, because
-   * the team names, dates and fixtures below are placeholders.
+   * the groups, dates and some of the teams are placeholders.
    * Set it to false once they are the real ones.
    */
   draft: true,

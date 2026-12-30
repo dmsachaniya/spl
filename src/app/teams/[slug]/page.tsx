@@ -6,7 +6,7 @@ import { Headline } from "@/components/Headline";
 import { Icon } from "@/components/Icon";
 import { MatchList } from "@/components/MatchList";
 import { Shirt } from "@/components/Shirt";
-import { teamBySlug, teams } from "@/data/teams";
+import { about, teamBySlug, teams } from "@/data/teams";
 import { signed } from "@/lib/format";
 import { fixturesOf, started, tables } from "@/lib/season";
 
@@ -42,6 +42,7 @@ export default async function TeamPage({ params }: Props) {
           <p>
             Group {team.group}
             {started && row.played > 0 && `. ${PLACES[at]} with ${row.points} ${row.points === 1 ? "point" : "points"}, net run rate ${signed(row.nrr)}`}
+            {about(team) && `. ${about(team)}`}
             {team.captain && `. Captain: ${team.captain}`}.
           </p>
         </div>
@@ -65,7 +66,7 @@ export default async function TeamPage({ params }: Props) {
                 ))}
               </ol>
             ) : (
-              <p className="lead">The squad has not been named yet.</p>
+              <p className="lead">{team.open ? "This team will be announced soon." : "The squad has not been named yet."}</p>
             )}
             {!team.sponsor && (
               <p className="lead">

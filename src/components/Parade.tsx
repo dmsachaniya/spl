@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { Team } from "@/data/teams";
+import { about, type Team } from "@/data/teams";
 import { Crest } from "./Crest";
 import { Icon } from "./Icon";
 
@@ -45,11 +45,12 @@ export function Parade({ items }: { items: ParadeItem[] }) {
             <article key={team.slug} data-active={i === active || undefined} style={{ "--team": team.color, "--team-ink": team.ink } as React.CSSProperties}>
               <Crest team={team} />
               <h3>
-                {team.name.split(" ").map((word, k) => (
+                {/* A number stays on the line of the word before it. */}
+                {team.name.split(/ (?!\d)/).map((word, k) => (
                   <span className="w" key={k}><span style={{ "--i": k } as React.CSSProperties}>{word}</span></span>
                 ))}
               </h3>
-              <p>Group {team.group}. {next}</p>
+              <p>Group {team.group}. {about(team) && `${about(team)}. `}{next}</p>
               <Link href={`/teams/${team.slug}`} className="btn btn-team" tabIndex={i === active ? undefined : -1}>
                 Team page <Icon name="arrow" />
               </Link>

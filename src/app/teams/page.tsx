@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Crest } from "@/components/Crest";
 import { Headline } from "@/components/Headline";
-import { teams } from "@/data/teams";
+import { about, teams } from "@/data/teams";
 
 export const metadata: Metadata = { title: "Teams", description: "The twelve teams of the league, in two groups of six." };
 
@@ -18,7 +18,7 @@ export default function Teams() {
             <Link href={`/teams/${t.slug}`}>
               <Crest team={t} />
               <h2>{t.name}</h2>
-              <p>Group {t.group}</p>
+              <p>Group {t.group}{about(t) && <><br />{about(t)}</>}</p>
             </Link>
           </li>
         ))}

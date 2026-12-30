@@ -86,7 +86,7 @@ export function standings(teams: Team[], fixtures: Fixture[], results: Results, 
   for (const [code, s] of sums) {
     if (s.bf && s.ba) rows.get(code)!.nrr = (s.rf / s.bf - s.ra / s.ba) * 6;
   }
-  return [...rows.values()].sort((a, b) => b.points - a.points || b.nrr - a.nrr || a.team.name.localeCompare(b.team.name));
+  return [...rows.values()].sort((a, b) => b.points - a.points || b.nrr - a.nrr || a.team.name.localeCompare(b.team.name, "en", { numeric: true }));
 }
 
 /** Puts the real sides into the semi-finals and final as soon as they are known. */
