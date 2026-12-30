@@ -1,0 +1,61 @@
+@property --w { syntax: "<number>"; inherits: true; initial-value: 75; }
+
+:root {
+  --ink: #070b2b;
+  --night: #0a1250;
+  --cobalt: #1636e0;
+  --marigold: #ffb31a;
+  --chalk: #f7f9ff;
+  --ball: #cf1d0d;
+  --ball-dark: #a51407;
+  --turf: #0a7a3c;
+  --turf-dark: #076630;
+  --gutter: clamp(18px, 4vw, 64px);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: var(--font-latin), var(--font-gujarati), system-ui, sans-serif;
+  color-scheme: dark;
+  scroll-padding-top: 88px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--night); -webkit-text-size-adjust: 100%; }
+html.locked { overflow: hidden; }
+body { margin: 0; color: var(--chalk); font-size: 18px; line-height: 1.45; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--marigold); outline-offset: 4px; border-radius: 4px; }
+::selection { background: var(--marigold); color: var(--ink); }
+
+.wrap { width: min(1360px, 100% - var(--gutter) * 2); margin-inline: auto; }
+.sr, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; z-index: 90; top: 12px; left: 12px; background: var(--marigold); color: var(--ink); padding: 10px 16px; }
+
+.big {
+  font-weight: 800;
+  font-stretch: calc(var(--w) * 1%);
+  font-size: clamp(56px, 10.5vw, 176px);
+  line-height: 0.84;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.big.gu { font-size: clamp(44px, 8.4vw, 136px); line-height: 1.12; letter-spacing: 0; font-family: var(--font-gujarati), sans-serif; }
+/* The mask is taller than the line, so nothing with a tail is cut off. */
+.w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.08em 0.03em 0.16em; margin: -0.08em -0.03em -0.16em; }
+.w > span { display: inline-block; }
+
+.icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* The 3D ground sits behind everything; sections without a background show it. */
+.stage { position: fixed; inset: 0; z-index: -1; background: linear-gradient(#03072e, #0c2ba8 52%, #2f63ff 66%, #0a3a22 67%, #06281a); display: none; }
+.stage[data-wanted] { display: block; }
+.stage[data-state="off"] { background: #0a1250 url("/ground.webp") center / cover; }
+.stage canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s; }
+.stage[data-state="on"] canvas { opacity: 1; }
+.stage[data-state="off"] canvas { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
