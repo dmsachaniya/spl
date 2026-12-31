@@ -37,11 +37,16 @@ export function Stage() {
     const ready = director.on("ready", () => setState("on"));
     (async () => {
       try {
-        const [{ createStage }] = await Promise.all([import("./scene"), document.fonts.ready]);
+        const [{ createStage }, tiles] = await Promise.all([
+          import("./scene"),
+          import("./textures").then((m) => m.makeTiles()),
+          document.fonts.ready,
+        ]);
         if (gone) return;
         const styles = getComputedStyle(document.documentElement);
         stop = createStage({
           canvas: el,
+          tiles,
           teams,
           sponsors: sponsors.map((s) => s.name),
           font: `${styles.getPropertyValue("--font-latin")}, ${styles.getPropertyValue("--font-gujarati")}, sans-serif`,

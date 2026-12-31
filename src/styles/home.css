@@ -58,7 +58,7 @@
 
 /* ---- twelve towers */
 .parade { height: calc(100svh + 11 * 58svh); }
-.parade-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; display: grid; align-items: center; padding-inline: var(--gutter); }
+.parade-pin { position: sticky; top: 0; height: 100svh; overflow: hidden; contain: layout; display: grid; align-items: center; padding-inline: var(--gutter); }
 .parade-text { display: grid; width: min(620px, 48vw); }
 .parade-text article { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: flex-start; visibility: hidden; transition: visibility 0s 0.25s; }
 .parade-text article[data-active] { visibility: visible; transition: visibility 0s; }
@@ -107,15 +107,15 @@
   .next-side b { min-height: 0; }
 }
 
-.nights-tabs { position: relative; display: grid; grid-template-columns: repeat(12, minmax(66px, 1fr)); gap: 4px; overflow-x: auto; scrollbar-width: none; }
-.nights-tabs::-webkit-scrollbar { display: none; }
-.nights-tabs button { display: grid; justify-items: center; gap: 2px; padding: 14px 4px 12px; background: var(--ball-dark); line-height: 1; border-radius: 4px 4px 0 0; transition: background 0.25s, color 0.25s; }
-.nights-tabs button:focus-visible { outline-offset: -4px; }
-.nights-tabs small { font-size: 16px; }
-.nights-tabs b { font-size: 36px; font-weight: 800; font-stretch: 75%; line-height: 0.95; padding-top: 6px; }
-.nights-tabs button:hover { background: #8a0f04; }
-.nights-tabs button[aria-selected="true"] { background: #fff; color: var(--ball-dark); }
-.nights-day { font-size: 24px; font-weight: 700; padding: 26px 0 16px; }
+.days-tabs { position: relative; display: grid; grid-template-columns: repeat(14, minmax(66px, 1fr)); gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.days-tabs::-webkit-scrollbar { display: none; }
+.days-tabs button { display: grid; justify-items: center; gap: 2px; padding: 14px 4px 12px; background: var(--ball-dark); line-height: 1; border-radius: 4px 4px 0 0; transition: background 0.25s, color 0.25s; }
+.days-tabs button:focus-visible { outline-offset: -4px; }
+.days-tabs small { font-size: 16px; }
+.days-tabs b { font-size: 36px; font-weight: 800; font-stretch: 75%; line-height: 0.95; padding-top: 6px; }
+.days-tabs button:hover { background: #8a0f04; }
+.days-tabs button[aria-selected="true"] { background: #fff; color: var(--ball-dark); }
+.days-date { font-size: 24px; font-weight: 700; padding: 26px 0 16px; }
 .matches .btn, .road .btn { margin-top: 36px; }
 
 .matches .crest path { stroke: #fff; stroke-width: 4; paint-order: stroke; }

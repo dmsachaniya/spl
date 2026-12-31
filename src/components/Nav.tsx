@@ -22,28 +22,33 @@ export function Nav() {
 
   // The bar takes its ink from whichever section is behind it.
   useEffect(() => {
-    let queued = 0;
+    // Where the sections are is only measured when the page changes size, never while it scrolls.
+    let sections: { top: number; bottom: number; tone: string; back: string }[] = [];
+    let was = "";
     const read = () => {
-      queued = 0;
-      let next = "stage";
-      let back = "rgb(3 6 32 / 0.72)";
-      document.querySelectorAll<HTMLElement>("[data-tone]").forEach((el) => {
-        const box = el.getBoundingClientRect();
-        if (box.top <= 36 && box.bottom > 36) {
-          next = el.dataset.tone!;
-          back = getComputedStyle(el).backgroundColor;
-        }
-      });
-      setTone(next);
+      const y = window.scrollY + 36;
+      const on = sections.findLast((s) => s.top <= y && s.bottom > y);
+      const back = on?.back ?? "rgb(3 6 32 / 0.72)";
+      setTone(on?.tone ?? "stage");
+      if (back === was) return;
+      was = back;
       // Content scrolling under the bar fades into the section's own colour.
       bar.current?.style.setProperty("--back", back);
     };
-    const queue = () => void (queued ||= requestAnimationFrame(read));
-    read();
-    window.addEventListener("scroll", queue, { passive: true });
+    const measure = () => {
+      sections = [...document.querySelectorAll<HTMLElement>("[data-tone]")].map((el) => {
+        const box = el.getBoundingClientRect();
+        return { top: box.top + window.scrollY, bottom: box.bottom + window.scrollY, tone: el.dataset.tone!, back: getComputedStyle(el).backgroundColor };
+      });
+      read();
+    };
+    measure();
+    const seen = new ResizeObserver(measure);
+    seen.observe(document.body);
+    window.addEventListener("scroll", read, { passive: true });
     return () => {
-      cancelAnimationFrame(queued);
-      window.removeEventListener("scroll", queue);
+      seen.disconnect();
+      window.removeEventListener("scroll", read);
     };
   }, [path]);
 

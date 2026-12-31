@@ -4,16 +4,16 @@ import { BrandTry } from "@/components/BrandTry";
 import { Headline } from "@/components/Headline";
 import { Icon } from "@/components/Icon";
 import { NextMatch } from "@/components/NextMatch";
-import { Nights } from "@/components/Nights";
+import { MatchDays } from "@/components/MatchDays";
 import { Parade } from "@/components/Parade";
 import { Road } from "@/components/Road";
 import { Seam } from "@/components/Seam";
 import { SixButton } from "@/components/SixButton";
-import { league } from "@/data/league";
+import { grounds, league } from "@/data/league";
 import { spots } from "@/data/sponsors";
 import { teams } from "@/data/teams";
 import { clock, dayMonth, weekday } from "@/lib/format";
-import { nightCount } from "@/lib/schedule";
+import { weekendCount } from "@/lib/schedule";
 import { fixtures, fixturesOf, results } from "@/lib/season";
 
 const first = fixtures[0];
@@ -39,7 +39,7 @@ export default function Home() {
           </h1>
           <div className="hero-side">
             <p>
-              Twelve teams, one ground in {league.area}, {league.city}. {dayMonth(first.start)} to {dayMonth(last.start)} {new Date(last.start).getFullYear()}.
+              Twelve teams from {league.area}, {league.city}. {dayMonth(first.start)} to {dayMonth(last.start)} {new Date(last.start).getFullYear()}.
             </p>
             <div className="btns">
               <Link href="/fixtures" className="btn btn-main">See the fixtures <Icon name="arrow" /></Link>
@@ -56,7 +56,7 @@ export default function Home() {
           <dl data-stagger>
             <div><dt>{teams.length}</dt><dd>teams, in two groups of six</dd></div>
             <div><dt>{fixtures.length}</dt><dd>matches, first ball to final</dd></div>
-            <div><dt>{nightCount}</dt><dd>nights under lights</dd></div>
+            <div><dt>{weekendCount}</dt><dd>weekends, on two grounds</dd></div>
           </dl>
         </div>
       </section>
@@ -68,7 +68,7 @@ export default function Home() {
         <div className="wrap">
           <Headline>Next on the ground</Headline>
           <NextMatch />
-          <Nights />
+          <MatchDays />
           <Link href="/fixtures" className="btn btn-chalk">All {fixtures.length} matches <Icon name="arrow" /></Link>
         </div>
       </section>
@@ -115,9 +115,11 @@ export default function Home() {
       <section className="finale" data-shot="finale">
         <div>
           <p className="big gu" lang="gu">ચાલો, મેદાનમાં મળીએ</p>
-          <p>See you at the ground. {league.venue.name ? `${league.venue.name}, ` : ""}{league.area}, {league.city}, from {weekday(first.start)} {dayMonth(first.start)}, {clock(first.start)}.</p>
+          <p>See you at the ground. First ball {weekday(first.start)} {dayMonth(first.start)}, {clock(first.start)}, at {grounds[first.ground].name}.</p>
           <div className="btns">
-            <a href={league.venue.mapsUrl} target="_blank" rel="noreferrer" className="btn btn-main"><Icon name="pin" /> Open in Maps</a>
+            {Object.values(grounds).map((g) => (
+              <a key={g.name} href={g.mapsUrl} target="_blank" rel="noreferrer" className="btn btn-main"><Icon name="pin" /> {g.short}</a>
+            ))}
             <a
               href={`https://wa.me/?text=${encodeURIComponent(`${league.name}, ${league.area} ${league.city}. Fixtures and teams: ${league.url}`)}`}
               target="_blank" rel="noreferrer" className="btn btn-line"

@@ -28,7 +28,8 @@ const LIGHT = "#ffffff";
 
 /**
  * The order here is the order of the towers around the ground, left to right.
- * A team is named after its society. The groups are a sample until the draw.
+ * A team is named after its society. Its place
+ * in its group, counted from the top, is its seat in draw.ts.
  */
 export const teams: Team[] = [
   { slug: "malabar-county-1", name: "Malabar County 1", code: "M1", group: "A", color: "#ff4433", ink: DARK, leads: ["Darshan", "Ankur"], squad: [] },

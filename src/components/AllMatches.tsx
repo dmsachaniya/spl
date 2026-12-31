@@ -6,11 +6,11 @@ import { longDay } from "@/lib/format";
 import { fixtures } from "@/lib/season";
 import { MatchList } from "./MatchList";
 
-/** Every match, by night, for everyone or for one group or team. */
+/** Every match, by day, for everyone or for one group or team. */
 export function AllMatches() {
   const [pick, setPick] = useState("all");
   const list = fixtures.filter((f) => pick === "all" || f.group === pick || f.home?.code === pick || f.away?.code === pick);
-  const nights = [...new Set(list.map((f) => f.night))].map((n) => list.filter((f) => f.night === n));
+  const days = [...new Set(list.map((f) => f.day))].map((n) => list.filter((f) => f.day === n));
   return (
     <>
       <div className="picker">
@@ -27,8 +27,8 @@ export function AllMatches() {
           </select>
         </label>
       </div>
-      {nights.map((n) => (
-        <section key={`${pick}-${n[0].night}`} className="night">
+      {days.map((n) => (
+        <section key={`${pick}-${n[0].day}`} className="match-day">
           <h2>{longDay(n[0].start)}</h2>
           <MatchList list={n} />
         </section>

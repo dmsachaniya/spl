@@ -41,7 +41,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
   letter-spacing: -0.022em;
   text-wrap: balance;
 }
-.big.gu { font-size: clamp(44px, 8.4vw, 136px); line-height: 1.12; letter-spacing: 0; font-family: var(--font-gujarati), sans-serif; }
+.big.gu { font-size: clamp(44px, 8.4vw, 136px); line-height: 1.12; letter-spacing: 0; font-family: var(--font-gujarati-lines), var(--font-latin), var(--font-gujarati), sans-serif; }
 /* The mask is taller than the line, so nothing with a tail is cut off. */
 .w { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.08em 0.03em 0.16em; margin: -0.08em -0.03em -0.16em; }
 .w > span { display: inline-block; }

@@ -1,7 +1,8 @@
 "use client";
 
+import { grounds } from "@/data/league";
 import type { Fixture } from "@/lib/schedule";
-import { clock, longDay } from "@/lib/format";
+import { longDay, span } from "@/lib/format";
 import { nextMatch, stateOf } from "@/lib/state";
 import { useNow } from "@/lib/useNow";
 import { Crest } from "./Crest";
@@ -49,7 +50,9 @@ export function NextMatch() {
         <p>{live ? "In play now" : stageName(f)}</p>
         <Countdown to={f.start} now={now} />
         <p>
-          <time dateTime={f.start}>{longDay(f.start)}, {clock(f.start)}</time>
+          <time dateTime={f.start}>{longDay(f.start)}, {span(f.start, f.end)}</time>
+          <br />
+          <a href={grounds[f.ground].mapsUrl} target="_blank" rel="noreferrer" className="under">{grounds[f.ground].name}</a>
         </p>
       </div>
       <div className="next-side">

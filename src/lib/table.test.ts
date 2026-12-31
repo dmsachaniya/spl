@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { teams } from "../data/teams.ts";
 import { demoResults } from "./demo.ts";
-import { nightCount, roundRobin, schedule } from "./schedule.ts";
+import { league } from "../data/league.ts";
+import { span } from "./format.ts";
+import { dayCount, schedule, weekendCount } from "./schedule.ts";
 import { margin, overs, standings, winnerOf, withKnockouts, type Result } from "./table.ts";
 
 const group = (g: "A" | "B") => teams.filter((t) => t.group === g);
@@ -15,27 +17,47 @@ test("two groups of six, with a code and slug of their own", () => {
   assert.ok(teams.every((t) => t.code.length === 2));
 });
 
-test("round robin meets every pair once, and no side twice in a round", () => {
-  const rounds = roundRobin([1, 2, 3, 4, 5, 6]);
-  const pairs = rounds.flat().map((p) => [...p].sort().join("-"));
-  assert.equal(new Set(pairs).size, 15);
-  assert.equal(pairs.length, 15);
-  for (const r of rounds) assert.equal(new Set(r.flat()).size, 6);
+const league30 = schedule.filter((f) => f.stage === "league");
+const of = (t: (typeof teams)[number]) => league30.filter((f) => f.home === t || f.away === t);
+const india = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3_600_000).toISOString().slice(0, 16);
+
+test("33 matches in order, over 14 days of 8 weekends, from Saturday 23 January", () => {
+  assert.equal(schedule.length, 33);
+  assert.equal(dayCount, 14);
+  assert.equal(weekendCount, 8);
+  assert.deepEqual(schedule.map((f) => f.no), schedule.map((_, i) => i + 1));
+  for (let i = 1; i < 33; i++) assert.ok(schedule[i].start >= schedule[i - 1].start);
+  assert.equal(india(schedule[0].start), "2027-01-23T07:00");
 });
 
-test("33 matches over 12 nights, and nobody plays two nights running", () => {
-  assert.equal(schedule.length, 33);
-  assert.equal(nightCount, 12);
-  assert.deepEqual(schedule.map((f) => f.no), schedule.map((_, i) => i + 1));
-  for (const t of teams) {
-    const nights = schedule.filter((f) => f.home === t || f.away === t).map((f) => f.night);
-    assert.equal(nights.length, 5);
-    for (let i = 1; i < nights.length; i++) assert.ok(nights[i] - nights[i - 1] >= 2);
+test("every weekend is one match on Saturday and four on Sunday, at the times and grounds agreed", () => {
+  for (let w = 0; w < 6; w++) {
+    const five = league30.slice(w * 5, w * 5 + 5);
+    assert.deepEqual(five.map((f) => new Date(`${india(f.start)}Z`).getUTCDay()), [6, 0, 0, 0, 0]);
+    assert.deepEqual(five.map((f) => `${span(f.start, f.end)} ${f.ground}`), [
+      "7 to 10 am pramukh",
+      "9 am to 12 noon shreeHari",
+      "12 noon to 2:30 pm pramukh",
+      "12 noon to 3 pm shreeHari",
+      "2:30 to 5 pm pramukh",
+    ]);
   }
 });
 
-test("the first match starts at 7.30 in the evening in India", () => {
-  assert.equal(schedule[0].start, "2027-01-22T14:00:00.000Z");
+test("no ground has two matches at once", () => {
+  for (const a of schedule) for (const b of schedule) if (a.no < b.no && a.ground === b.ground) assert.ok(a.end <= b.start || b.end <= a.start, `${a.no} and ${b.no}`);
+});
+
+test("everyone meets their own group once, plays once a weekend at most, and gets each slot once", () => {
+  const pairs = league30.map((f) => [f.home!.code, f.away!.code].sort().join("-"));
+  assert.equal(new Set(pairs).size, 30);
+  for (const f of league30) assert.equal(f.home!.group, f.away!.group);
+  for (const t of teams) {
+    const mine = of(t).map((f) => f.no - 1);
+    assert.equal(mine.length, 5);
+    assert.equal(new Set(mine.map((n) => Math.floor(n / 5))).size, 5);
+    assert.equal(new Set(mine.map((n) => n % 5)).size, league.slots.length);
+  }
 });
 
 const r = (over: Partial<Result>): Result => ({ first: "home", home: [90, 5, 60], away: [80, 7, 60], ...over });

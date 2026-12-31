@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { league } from "@/data/league";
-import { dayMonth } from "@/lib/format";
+import { grounds } from "@/data/league";
+import { clock, dayMonth, weekday } from "@/lib/format";
 import { fixtures, started, tables } from "@/lib/season";
 import type { Fixture } from "@/lib/schedule";
 import { Crest } from "./Crest";
@@ -31,7 +31,7 @@ const Box = ({ f, title }: { f: Fixture; title: string }) => (
     <span>{f.home?.name ?? f.homeLabel}</span>
     <i>v</i>
     <span>{f.away?.name ?? f.awayLabel}</span>
-    <small>{dayMonth(f.start)}</small>
+    <small>{weekday(f.start)} {dayMonth(f.start)}, {clock(f.start)}</small>
   </div>
 );
 
@@ -56,7 +56,7 @@ export function Road() {
         <Box f={semis[1]} title="Semi-final 2" />
       </div>
       <Group name="B" side="right" />
-      <span className="sr">Final in {league.area}, {league.city}</span>
+      <span className="sr">Final at {grounds[final.ground].name}</span>
     </div>
   );
 }

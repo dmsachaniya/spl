@@ -22,7 +22,7 @@ export const spots: Spot[] = [
     name: "Title sponsor",
     count: "One brand",
     text: "Your name goes in front of the league’s, everywhere the league is written.",
-    get: ["Name in the tournament title", "Largest place on the boundary boards", "First on the website", "Trophy presentation on final night"],
+    get: ["Name in the tournament title", "Largest place on the boundary boards", "First on the website", "Trophy presentation at the final"],
   },
   {
     name: "Team shirt",
@@ -34,7 +34,7 @@ export const spots: Spot[] = [
     name: "Boundary board",
     count: "All round the rope",
     text: "The board every four rolls into and every photo has behind it.",
-    get: ["Board on every match night", "Name on the website"],
+    get: ["Board at every match", "Name on the website"],
   },
   {
     name: "Match award",

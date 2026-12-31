@@ -16,12 +16,13 @@ Everything the committee decides is in `src/data`.
 
 | File | What is in it |
 | --- | --- |
-| `league.ts` | Dates, start times, overs, ground, WhatsApp number, email, Instagram |
+| `league.ts` | First Saturday, the five weekend slots, semi-finals and final, the two grounds, overs, WhatsApp number, email, Instagram |
+| `draw.ts` | Who plays whom each weekend |
 | `teams.ts` | The twelve teams: name, two-letter code, group, colour, who leads it, captain, squad, shirt sponsor. A place marked `open: true` has no team yet: give it a name, slug, code and leads, and take `open` away |
 | `results.ts` | One line per finished match. The table, net run rate, semi-finals and final follow from it |
 | `sponsors.ts` | Confirmed sponsors (they go on the boundary boards at once) and what is on offer |
 
-The groups, dates, format and sponsor offers are **samples**, and five of the twelve places are still open. When they are real, set `draft: false` in `league.ts`: that removes the "Sample details" note and lets search engines in. Until then `robots.txt` keeps them out.
+The weekend times and the two grounds are real. The groups, the draw, the semi-final and final dates, the overs and the sponsor offers are **samples**, and five of the twelve places are still open. When they are real, set `draft: false` in `league.ts`: that removes the "Sample details" note and lets search engines in. Until then `robots.txt` keeps them out.
 
 Set `NEXT_PUBLIC_SITE_URL` to the site's address when deploying, for share links and the sitemap.
 

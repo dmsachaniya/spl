@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { seeded } from "./towers.ts";
+import { seeded } from "./seeded.ts";
 
 export function makeSky() {
   const group = new THREE.Group();
@@ -25,6 +25,8 @@ export function makeSky() {
         }`,
     }),
   );
+  // Last of the solid things: only the gaps are left to fill.
+  dome.renderOrder = 2;
   const rnd = seeded(5);
   const at: number[] = [];
   for (let i = 0; i < 520; i++) {

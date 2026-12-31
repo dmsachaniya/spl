@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { seeded } from "./towers.ts";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { seeded } from "./seeded.ts";
 
 export const STUMPS_Z = 10.06;
 
@@ -99,6 +100,10 @@ export function makeMasts(glow: THREE.Texture) {
   const group = new THREE.Group();
   const steel = new THREE.MeshBasicMaterial({ color: "#22337d" });
   const lamps: THREE.Material[] = [];
+  // Twelve lamps to a mast, as one shape.
+  const bank = mergeGeometries(
+    Array.from({ length: 12 }, (_, i) => new THREE.CircleGeometry(0.78, 24).translate(((i % 4) - 1.5) * 1.95, (Math.floor(i / 4) - 1) * 1.65, 0.28)),
+  );
   const beam = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -122,14 +127,7 @@ export function makeMasts(glow: THREE.Texture) {
     head.add(new THREE.Mesh(new THREE.BoxGeometry(8.4, 5.4, 0.5), steel));
     const lamp = new THREE.MeshBasicMaterial({ color: "#eaf1ff" });
     lamps.push(lamp);
-    const disc = new THREE.CircleGeometry(0.78, 24);
-    for (let r = 0; r < 3; r++) {
-      for (let c = 0; c < 4; c++) {
-        const l = new THREE.Mesh(disc, lamp);
-        l.position.set((c - 1.5) * 1.95, (r - 1) * 1.65, 0.28);
-        head.add(l);
-      }
-    }
+    head.add(new THREE.Mesh(bank, lamp));
     const halo = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: glow, color: "#a9c4ff", blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }),
     );

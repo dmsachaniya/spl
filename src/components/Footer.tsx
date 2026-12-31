@@ -23,7 +23,7 @@ export function Footer() {
       <p>{league.area}, {league.city}</p>
       {(league.draft || demo) && (
         <p className="foot-draft" id="draft">
-          This is a draft. {named} of the {teams.length} teams are in. The groups, dates, start times and match format shown here are samples until the committee confirms them.
+          This is a draft. {named} of the {teams.length} teams are in. The groups, the order of the matches, the semi-finals, the final and the number of overs are samples until the committee confirms them.
           {demo && " Scores are made up, to show the site mid-tournament."}
         </p>
       )}

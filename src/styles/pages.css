@@ -68,7 +68,7 @@
 .picker select option { background: #fff; color: var(--ink); }
 .picker button:hover { background: #8a0f04; }
 .picker button[aria-pressed="true"] { background: #fff; color: var(--ball-dark); }
-.night h2 { font-size: clamp(28px, 3vw, 44px); font-weight: 800; font-stretch: 80%; line-height: 1; padding: 44px 0 16px; }
+.match-day h2 { font-size: clamp(28px, 3vw, 44px); font-weight: 800; font-stretch: 80%; line-height: 1; padding: 44px 0 16px; }
 .table-sec { background: var(--cobalt); padding: clamp(72px, 9vw, 140px) 0; }
 .tables { display: grid; grid-template-columns: 1fr 1fr; gap: 48px 40px; margin-top: clamp(32px, 4vw, 56px); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }

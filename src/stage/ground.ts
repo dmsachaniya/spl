@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { litMaterial, power } from "./lit.ts";
-import { clayTexture, grassTexture, ropeTexture } from "./textures.ts";
-import { HAZE, seeded } from "./towers.ts";
+import { ropeTexture, type Tiles } from "./textures.ts";
+import { seeded } from "./seeded.ts";
+import { HAZE } from "./towers.ts";
 
 /** Radius of the boundary rope, in metres. */
 export const ROPE = 34;
@@ -30,13 +31,13 @@ const TURF = /* glsl */ `
     return c * shade;
   }`;
 
-export function makeGround(boards: THREE.Texture, small: boolean) {
+export function makeGround(tiles: Tiles, boards: THREE.Texture, small: boolean) {
   const rope = ropeTexture();
   const uniforms = {
     uPower: power,
     uHaze: { value: new THREE.Color(HAZE) },
-    uGrass: { value: grassTexture() },
-    uClay: { value: clayTexture() },
+    uGrass: { value: tiles.grass },
+    uClay: { value: tiles.clay },
     uBoards: { value: boards },
     uShift: { value: 0 },
   };
@@ -45,9 +46,14 @@ export function makeGround(boards: THREE.Texture, small: boolean) {
     new THREE.ShaderMaterial({
       uniforms,
       vertexShader: /* glsl */ `
+        uniform sampler2D uGrass, uClay;
         varying vec3 vWorld;
+        // One over each texture's own average: the same everywhere, so worked out here.
+        varying vec3 vGrass, vClay;
         void main() {
           vWorld = position;
+          vGrass = 1.0 / textureLod(uGrass, vec2(0.5), 12.0).rgb;
+          vClay = 1.0 / textureLod(uClay, vec2(0.5), 12.0).rgb;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: /* glsl */ `
@@ -55,7 +61,7 @@ export function makeGround(boards: THREE.Texture, small: boolean) {
         uniform float uPower, uShift;
         uniform vec3 uHaze;
         uniform sampler2D uGrass, uClay, uBoards;
-        varying vec3 vWorld;
+        varying vec3 vWorld, vGrass, vClay;
         ${TURF}
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float noise(vec2 p) {
@@ -68,8 +74,6 @@ export function makeGround(boards: THREE.Texture, small: boolean) {
           float a = fwidth(d) * 0.75;
           return 1.0 - smoothstep(halfWidth - a, halfWidth + a, abs(d));
         }
-        // A texture divided by its own average, so it adds detail and no colour.
-        vec3 detail(sampler2D map, vec2 uv) { return texture2D(map, uv).rgb / textureLod(map, uv, 12.0).rgb; }
 
         void main() {
           vec2 p = vWorld.xz;
@@ -80,27 +84,33 @@ export function makeGround(boards: THREE.Texture, small: boolean) {
 
           // ---- turf, at two scales turned against each other so no repeat shows
           vec2 turned = mat2(0.8, -0.6, 0.6, 0.8) * p;
-          vec3 blades = detail(uGrass, p / 1.7) * 0.62 + detail(uGrass, turned / 4.3) * 0.38;
+          // Divided by its average, a texture adds detail and no colour.
+          vec3 blades = (texture2D(uGrass, p / 1.7).rgb * 0.62 + texture2D(uGrass, turned / 4.3).rgb * 0.38) * vGrass;
           vec3 grass = turf(p, view) * mix(vec3(1.0), blades, 0.86);
           grass *= 0.965 + 0.07 * noise(p * 0.42);
 
           // ---- the strip: pale rolled clay
-          vec3 grit = detail(uClay, p / 2.3);
-          float fray = ((blades.g - 1.0) * 0.05 + (noise(p * 7.0) - 0.5) * 0.05) * (1.0 - smoothstep(6.0, 16.0, dist));
-          float edgeX = fwidth(p.x) + 0.012;
-          float edgeZ = fwidth(p.y) + 0.012;
-          float strip = (1.0 - smoothstep(-edgeX, edgeX, abs(p.x) - 1.55 + fray)) * (1.0 - smoothstep(-edgeZ, edgeZ, abs(p.y) - 11.9 + fray));
-          vec3 clay = vec3(0.400, 0.300, 0.178) * mix(vec3(1.0), grit, 1.0);
-          // Rolled lengthwise, a little green left at the sides, polished where they bowl and bat.
-          clay *= 0.975 + 0.05 * noise(vec2(p.x * 16.0, p.y * 0.5));
-          clay = mix(clay, clay * vec3(0.80, 0.90, 0.70), smoothstep(0.75, 1.5, abs(p.x)) * 0.55);
-          float feet = exp(-pow((abs(p.y) - 8.5) / 1.0, 2.0)) * exp(-pow(p.x / 0.8, 2.0));
-          clay *= 1.0 - 0.13 * feet * (0.5 + noise(p * 5.0));
-          vec3 col = mix(grass, clay, strip);
-
-          // ---- creases, in whitewash
+          vec3 col = grass;
+          float strip = 0.0;
           float z = abs(p.y);
           float ax = abs(p.x);
+          vec3 grit = texture2D(uClay, p / 2.3).rgb * vClay;
+          float edgeX = fwidth(p.x) + 0.012;
+          float edgeZ = fwidth(p.y) + 0.012;
+          // Most of the ground is nowhere near the strip, and skips all of this.
+          if (ax < 1.7 + edgeX && z < 12.05 + edgeZ) {
+            float fray = ((blades.g - 1.0) * 0.05 + (noise(p * 7.0) - 0.5) * 0.05) * (1.0 - smoothstep(6.0, 16.0, dist));
+            strip = (1.0 - smoothstep(-edgeX, edgeX, abs(p.x) - 1.55 + fray)) * (1.0 - smoothstep(-edgeZ, edgeZ, abs(p.y) - 11.9 + fray));
+            vec3 clay = vec3(0.400, 0.300, 0.178) * mix(vec3(1.0), grit, 1.0);
+            // Rolled lengthwise, a little green left at the sides, polished where they bowl and bat.
+            clay *= 0.975 + 0.05 * noise(vec2(p.x * 16.0, p.y * 0.5));
+            clay = mix(clay, clay * vec3(0.80, 0.90, 0.70), smoothstep(0.75, 1.5, abs(p.x)) * 0.55);
+            float feet = exp(-pow((abs(p.y) - 8.5) / 1.0, 2.0)) * exp(-pow(p.x / 0.8, 2.0));
+            clay *= 1.0 - 0.13 * feet * (0.5 + noise(p * 5.0));
+            col = mix(grass, clay, strip);
+          }
+
+          // ---- creases, in whitewash
           float paint = line(z - 10.06, 0.028) * step(ax, 1.32);
           paint = max(paint, line(z - 8.84, 0.028) * step(ax, 1.83));
           paint = max(paint, line(ax - 1.32, 0.028) * step(8.84, z) * step(z, 11.28));
@@ -158,6 +168,8 @@ export function makeGround(boards: THREE.Texture, small: boolean) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * turns, uv.getY(i));
   const ropeMesh = new THREE.Mesh(line.rotateX(Math.PI / 2).translate(0, 0.085, 0), litMaterial({ map: rope, color: "#ffffff", boost: 1.02 }));
 
+  // Drawn after whatever stands on it, so no pixel of turf is worked out and then covered.
+  field.renderOrder = 1;
   const group = new THREE.Group();
   group.add(field, ropeMesh, makeBlades(small ? 9_000 : 30_000));
   return { group, uniforms };

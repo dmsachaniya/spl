@@ -1,7 +1,8 @@
 "use client";
 
 import type { Fixture } from "@/lib/schedule";
-import { clock } from "@/lib/format";
+import { grounds } from "@/data/league";
+import { span } from "@/lib/format";
 import { results } from "@/lib/season";
 import { stateOf } from "@/lib/state";
 import { margin, overs, winnerOf, type Innings } from "@/lib/table";
@@ -28,8 +29,9 @@ export function MatchRow({ f, now, day }: { f: Fixture; now: number | null; day?
   return (
     <li className="row" style={{ "--home": f.home?.color ?? "#ffffff", "--away": f.away?.color ?? "#ffffff" } as React.CSSProperties}>
       <div className="row-when">
-        <b>{r ? (won ? margin(r) : "Tied") : live ? "In play" : clock(f.start)}</b>
+        <b>{r ? (won ? margin(r) : "Tied") : live ? "In play" : span(f.start, f.end)}</b>
         <small>{day ?? (f.stage === "final" ? "Final" : f.stage === "semi" ? "Semi-final" : `Match ${f.no}`)}</small>
+        <small>{grounds[f.ground].name}</small>
       </div>
       {side("home", f.home, f.homeLabel)}
       <span className="row-v">v</span>

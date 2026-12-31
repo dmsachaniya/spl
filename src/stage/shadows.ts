@@ -20,14 +20,17 @@ export function makeShadows(objects: THREE.Mesh[]) {
     flat.frustumCulled = false;
     flat.renderOrder = 1;
     group.add(flat);
-    return { from, flat };
+    return { from, flat, seen: new THREE.Matrix4().set(...(Array(16).fill(NaN) as THREE.Matrix4Tuple)) };
   });
   const m = new THREE.Matrix4();
   const update = () => {
     material.opacity = 0.36 * power.value;
-    for (const { from, flat } of pairs) {
+    for (const { from, flat, seen } of pairs) {
       flat.visible = from.visible;
       from.updateWorldMatrix(true, false);
+      // The stumps never move; only what has moved is worked out again.
+      if (seen.equals(from.matrixWorld)) continue;
+      seen.copy(from.matrixWorld);
       press.forEach((p, i) => flat.setMatrixAt(i, m.multiplyMatrices(p, from.matrixWorld)));
       flat.instanceMatrix.needsUpdate = true;
     }

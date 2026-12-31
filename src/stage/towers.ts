@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { seeded } from "./seeded.ts";
 import { angleOf, RING } from "./shots.ts";
 import { COLS, ROWS } from "./wall.ts";
 
@@ -10,12 +11,6 @@ const PARAPET = 1.5;
 
 /** The horizon's colour; everything far away fades to it. */
 export const HAZE = "#2f63ff";
-
-/** Pseudo-random but the same on every visit, so the skyline never changes. */
-export const seeded = (seed: number) => () => {
-  seed = (seed * 16807) % 2147483647;
-  return (seed - 1) / 2147483646;
-};
 
 const vertex = /* glsl */ `
   attribute float aId;

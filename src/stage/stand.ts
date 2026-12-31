@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { FLOOD, litMaterial, power } from "./lit.ts";
-import { seeded } from "./towers.ts";
+import { seeded } from "./seeded.ts";
 
 const ROWS = 5;
 const FIRST = 38.7;
@@ -10,6 +10,9 @@ const RISE = 0.5;
 const BASE = 1.2;
 const rowR = (row: number) => FIRST + row * TREAD;
 const rowY = (row: number) => BASE + row * RISE;
+
+/** How many parts the ring of people is drawn in. */
+const PARTS = 8;
 
 type P3 = [number, number, number];
 /** What a corner belongs to, so one mesh can carry four colours. */
@@ -23,10 +26,10 @@ function tagged(geo: THREE.BufferGeometry, part: number) {
 }
 
 /** An arm or a leg: a tapering tube from one joint to the next. */
-function limb(a: P3, b: P3, ra: number, rb: number, part: number) {
+function limb(a: P3, b: P3, ra: number, rb: number, part: number, open = true) {
   const [from, to] = [new THREE.Vector3(...a), new THREE.Vector3(...b)];
   const along = to.clone().sub(from);
-  const geo = new THREE.CylinderGeometry(rb, ra, along.length() + ra * 0.7, 6, 1);
+  const geo = new THREE.CylinderGeometry(rb, ra, along.length() + ra * 0.7, 5, 1, open);
   geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), along.normalize()));
   return tagged(geo.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), part);
 }
@@ -38,7 +41,10 @@ interface Pose {
   right: [elbow: P3, hand: P3];
 }
 
-/** A person facing +z, feet at the origin. Arms are given from the hips up. */
+/**
+ * A person facing +z, feet at the origin. Arms are given from the hips up.
+ * There are two thousand of them and each is seen small, so every facet counts.
+ */
 function person({ hips, left, right }: Pose) {
   const up = (p: P3): P3 => [p[0], p[1] + hips, p[2]];
   const parts: THREE.BufferGeometry[] = [];
@@ -50,20 +56,20 @@ function person({ hips, left, right }: Pose) {
     } else parts.push(limb([s * 0.085, hips, 0], [s * 0.1, 0.04, 0], 0.085, 0.05, LEGS));
   }
   // Chest: wider at the shoulder than the waist, and flat front to back.
-  const chest = new THREE.CylinderGeometry(0.185, 0.145, 0.5, 10, 1).scale(1, 1, 0.6).translate(0, hips + 0.25, 0);
-  const yoke = new THREE.SphereGeometry(0.187, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 0.6).translate(0, hips + 0.495, 0);
+  const chest = new THREE.CylinderGeometry(0.185, 0.145, 0.5, 8, 1, true).scale(1, 1, 0.6).translate(0, hips + 0.25, 0);
+  const yoke = new THREE.SphereGeometry(0.187, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.4, 0.6).translate(0, hips + 0.495, 0);
   parts.push(tagged(chest, SHIRT), tagged(yoke, SHIRT));
   parts.push(limb([0, hips + 0.53, 0], [0, hips + 0.63, 0.01], 0.05, 0.047, SKIN));
-  parts.push(tagged(new THREE.SphereGeometry(0.1, 10, 8).scale(0.86, 1.16, 0.96).translate(0, hips + 0.735, 0.015), SKIN));
-  parts.push(tagged(new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.6).scale(0.93, 1.08, 1.02).rotateX(-0.72).translate(0, hips + 0.757, -0.004), HAIR));
+  parts.push(tagged(new THREE.SphereGeometry(0.1, 8, 6).scale(0.86, 1.16, 0.96).translate(0, hips + 0.735, 0.015), SKIN));
+  parts.push(tagged(new THREE.SphereGeometry(0.11, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.6).scale(0.93, 1.08, 1.02).rotateX(-0.72).translate(0, hips + 0.757, -0.004), HAIR));
   // Brows and eyes: two dark marks are enough to turn a ball into a face.
-  for (const x of [-0.034, 0.034]) parts.push(tagged(new THREE.BoxGeometry(0.034, 0.013, 0.012).translate(x, hips + 0.757, 0.102), HAIR));
+  for (const x of [-0.034, 0.034]) parts.push(tagged(new THREE.PlaneGeometry(0.034, 0.013).translate(x, hips + 0.757, 0.108), HAIR));
   parts.push(tagged(new THREE.BoxGeometry(0.02, 0.034, 0.022).translate(0, hips + 0.722, 0.112), SKIN));
   for (const [s, [elbow, hand]] of [[-1, left], [1, right]] as const) {
     const shoulder: P3 = [s * 0.185, 0.47, 0];
-    parts.push(limb(up(shoulder), up(elbow), 0.056, 0.047, SHIRT));
+    parts.push(limb(up(shoulder), up(elbow), 0.056, 0.047, SHIRT, false));
     parts.push(limb(up(elbow), up(hand), 0.038, 0.03, SKIN));
-    parts.push(tagged(new THREE.SphereGeometry(0.042, 6, 4).translate(...up(hand)), SKIN));
+    parts.push(tagged(new THREE.SphereGeometry(0.042, 5, 3).translate(...up(hand)), SKIN));
   }
   return mergeGeometries(parts);
 }
@@ -154,19 +160,24 @@ export function makeStand(colors: string[], full: number) {
       void main() { gl_FragColor = vec4(vC * flood(normalize(vN), vAt) * 0.92, 1.0); }`,
   });
   const taken = places.filter(() => rnd() < full);
-  const lots: { a: number; row: number }[][] = POSES.map(() => []);
+  // By pose, and by which part of the ring they are in: what is behind the camera is then never drawn.
+  const lots: { a: number; row: number }[][] = Array.from({ length: POSES.length * PARTS }, () => []);
   for (const place of taken) {
     let n = rnd() * 100;
     let k = 0;
     while (k < POSES.length - 1 && (n -= POSES[k].share) > 0) k++;
-    lots[k].push(place);
+    lots[k * PARTS + Math.floor((place.a / (Math.PI * 2)) * PARTS)].push(place);
   }
   const shirts = [...PLAIN, ...PLAIN, ...colors.map((c) => `#${new THREE.Color(c).lerp(new THREE.Color("#7a8094"), 0.16).getHexString()}`)].map((c) => new THREE.Color(c));
   const skins = SKINS.map((c) => new THREE.Color(c));
-  lots.forEach((lot, k) => {
-    const geo = person(POSES[k].pose);
+  const bodies = POSES.map(({ pose }) => person(pose));
+  lots.forEach((lot, i) => {
+    if (!lot.length) return;
+    const k = Math.floor(i / PARTS);
+    const geo = new THREE.BufferGeometry();
+    // The body is shared; only who is sitting where is their own.
+    for (const [name, data] of Object.entries(bodies[k].attributes)) geo.setAttribute(name, data);
     const mesh = new THREE.InstancedMesh(geo, material, lot.length);
-    mesh.frustumCulled = false;
     const phase = new Float32Array(lot.length);
     const skin = new Float32Array(lot.length * 3);
     lot.forEach(({ a, row }, i) => {
@@ -180,6 +191,9 @@ export function makeStand(colors: string[], full: number) {
     });
     geo.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phase, 1));
     geo.setAttribute("aSkin", new THREE.InstancedBufferAttribute(skin, 3));
+    mesh.computeBoundingSphere();
+    // Room for a jump.
+    mesh.boundingSphere!.radius += 1;
     group.add(mesh);
   });
 

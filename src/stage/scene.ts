@@ -1,22 +1,21 @@
 import * as THREE from "three";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { director, type ShotName } from "./director.ts";
 import { drawable } from "./glyphs.ts";
 import { makeBoards, makeGround } from "./ground.ts";
 import { power as lamps } from "./lit.ts";
+import { Picture } from "./picture.ts";
 import { glowTexture, makeBall, makeKites, makeMasts, makeWicket, STUMPS_Z } from "./props.ts";
 import { angleOf, LIT, RING, shotFor, type Shot } from "./shots.ts";
 import { makeShadows } from "./shadows.ts";
 import { makeFireworks, makeSky } from "./sky.ts";
 import { makeStand } from "./stand.ts";
+import type { Tiles } from "./textures.ts";
 import { makeTowers } from "./towers.ts";
 import { Wall, type WallShow } from "./wall.ts";
 
 export interface StageOptions {
   canvas: HTMLCanvasElement;
+  tiles: Tiles;
   teams: { code: string; color: string }[];
   /** Names on the boundary boards when nobody is trying their own. */
   sponsors: string[];
@@ -30,10 +29,12 @@ const smooth = (x: number) => x * x * (3 - 2 * x);
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const TRAIL = 44;
 const FLIGHT = 1.85;
+/** The most pixels drawn in a frame: a full laptop screen, so only larger windows are held back. */
+const PIXELS = 4_500_000;
 
-export function createStage({ canvas, teams, sponsors, font, still }: StageOptions) {
+export function createStage({ canvas, tiles, teams, sponsors, font, still }: StageOptions) {
   const colors = teams.map((t) => t.color);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.12;
 
@@ -50,7 +51,7 @@ export function createStage({ canvas, teams, sponsors, font, still }: StageOptio
   const towers = makeTowers(colors, wall.texture);
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
   const boards = makeBoards(font, small);
-  const ground = makeGround(boards.texture, small);
+  const ground = makeGround(tiles, boards.texture, small);
   const glow = glowTexture();
   const masts = makeMasts(glow);
   const wicket = makeWicket();
@@ -148,26 +149,30 @@ export function createStage({ canvas, teams, sponsors, font, still }: StageOptio
     );
   };
   lettering();
+  /** The full Gujarati face is only fetched once someone types in it. */
+  const letteringOnceLoaded = () => {
+    lettering();
+    if (/[^\u0000-\u024f]/.test(director.brand)) document.fonts.load(`800 20px ${font}`, director.brand).then(() => !gone && lettering(), () => {});
+  };
+  let gone = false;
   let brandSeen = director.brandChanged;
 
   // ---- picture
-  const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: small ? 2 : 4 });
-  const composer = new EffectComposer(renderer, target);
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.36, 0.6, 0.95);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
+  const picture = new Picture(renderer, small ? 2 : 4);
 
   let [w, h] = [1, 1];
-  let quality = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75);
+  const finest = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 1.75);
+  /** Lowered a step at a time on machines that cannot keep up. */
+  let ease = 1;
+  let quality = finest;
   const resize = () => {
     w = window.innerWidth;
     h = canvas.clientHeight || window.innerHeight;
+    // A picture has only so many pixels to spend, however large the window.
+    quality = Math.max(0.8, Math.min(finest, Math.sqrt(PIXELS / (w * h))) * ease);
     renderer.setPixelRatio(quality);
     renderer.setSize(w, h, false);
-    composer.setPixelRatio(quality);
-    composer.setSize(w, h);
-    bloom.resolution.set(w / 2, h / 2);
+    picture.setSize(canvas.width, canvas.height);
     camera.aspect = w / h;
     fireworks.uniforms.uScale.value = (h * quality) / 900;
     trail.material.uniforms.uAspect.value = w / h;
@@ -184,6 +189,7 @@ export function createStage({ canvas, teams, sponsors, font, still }: StageOptio
     if (e.pointerType !== "mouse") return;
     mouse.x = (e.clientX / w) * 2 - 1;
     mouse.y = (e.clientY / h) * 2 - 1;
+    busy = performance.now() + 500;
   };
 
   const showFor = (a: Shot, b: Shot, t: number): WallShow => {
@@ -199,12 +205,21 @@ export function createStage({ canvas, teams, sponsors, font, still }: StageOptio
   let raf = 0;
   let nextShell = 0;
   let opened = still;
+  let seenY = -1;
+  /** Until when the picture is moving enough to want every frame the screen can show. */
+  let busy = 0;
   let slow = 0;
   let frames = 0;
 
   const tick = (ms: number) => {
     raf = requestAnimationFrame(tick);
-    const frame = director.frame(window.scrollY, h);
+    if (window.scrollY !== seenY || flight) {
+      seenY = window.scrollY;
+      busy = ms + 500;
+    }
+    // While nobody is scrolling, a fast screen is given every other frame.
+    if (!still && last && ms > busy && ms - last < 9.5) return;
+    const frame = director.frame(seenY, h);
     if (!frame) {
       last = 0;
       return;
@@ -271,7 +286,7 @@ export function createStage({ canvas, teams, sponsors, font, still }: StageOptio
 
     if (director.brandChanged !== brandSeen) {
       brandSeen = director.brandChanged;
-      lettering();
+      letteringOnceLoaded();
     }
     boards.texture.offset.x = ground.uniforms.uShift.value = moving * 0.006;
 
@@ -339,19 +354,20 @@ export function createStage({ canvas, teams, sponsors, font, still }: StageOptio
     }
     fireworks.uniforms.uTime.value = time;
 
-    composer.render(dt);
+    picture.render(scene, camera);
     if (!director.ready) director.markReady();
   };
 
   /** Drops the resolution, a step at a time, on machines that cannot keep up. */
   const watchSpeed = (ms: number) => {
     frames++;
-    if (ms > 26) slow++;
-    if (frames < 90) return;
-    if (slow > 45 && quality > 0.8) {
-      quality = Math.max(0.8, quality * 0.78);
-      bloom.enabled = quality > 0.9;
+    if (ms > 22) slow++;
+    if (frames < 60) return;
+    if (slow > 24 && quality > 0.8) {
+      ease *= 0.78;
       resize();
+      // The glow goes last: it is most of how the place looks.
+      picture.glow = ease > 0.5;
     }
     frames = slow = 0;
   };
@@ -360,9 +376,12 @@ export function createStage({ canvas, teams, sponsors, font, still }: StageOptio
   window.addEventListener("resize", resize);
   window.addEventListener("pointermove", onMove, { passive: true });
   resize();
-  raf = requestAnimationFrame(tick);
+  picture.prepare(scene, camera).then(() => {
+    if (!gone) raf = requestAnimationFrame(tick);
+  });
 
   return () => {
+    gone = true;
     cancelAnimationFrame(raf);
     offHit();
     window.removeEventListener("resize", resize);
@@ -375,8 +394,10 @@ export function createStage({ canvas, teams, sponsors, font, still }: StageOptio
     });
     wall.texture.dispose();
     boards.texture.dispose();
+    tiles.grass.dispose();
+    tiles.clay.dispose();
     glow.dispose();
-    composer.dispose();
+    picture.dispose();
     renderer.dispose();
     director.ready = false;
   };

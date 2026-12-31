@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { about, type Team } from "@/data/teams";
 import { Crest } from "./Crest";
 import { Icon } from "./Icon";
@@ -12,23 +12,48 @@ export interface ParadeItem {
   next: string;
 }
 
+/** On its own so that a change of team redraws the two it concerns, not all twelve. */
+const Slide = memo(function Slide({ team, next, active }: ParadeItem & { active: boolean }) {
+  return (
+    <article data-active={active || undefined} style={{ "--team": team.color, "--team-ink": team.ink } as React.CSSProperties}>
+      <Crest team={team} />
+      <h3>
+        {/* A number stays on the line of the word before it. */}
+        {team.name.split(/ (?!\d)/).map((word, k) => (
+          <span className="w" key={k}><span style={{ "--i": k } as React.CSSProperties}>{word}</span></span>
+        ))}
+      </h3>
+      <p>Group {team.group}. {about(team) && `${about(team)}. `}{next}</p>
+      <Link href={`/teams/${team.slug}`} className="btn btn-team" tabIndex={active ? undefined : -1}>
+        Team page <Icon name="arrow" />
+      </Link>
+    </article>
+  );
+});
+
 /** Twelve teams, one at a time, as the camera turns to face each tower. */
 export function Parade({ items }: { items: ParadeItem[] }) {
   const root = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
 
   useEffect(() => {
-    const read = () => {
-      const el = root.current;
-      if (!el) return;
-      const box = el.getBoundingClientRect();
-      const span = box.height - innerHeight;
-      const at = Math.round(Math.min(1, Math.max(0, -box.top / span)) * (items.length - 1));
-      setActive(at);
+    let top = 0;
+    let span = 1;
+    const read = () => setActive(Math.round(Math.min(1, Math.max(0, (window.scrollY - top) / span)) * (items.length - 1)));
+    const measure = () => {
+      const box = root.current!.getBoundingClientRect();
+      top = box.top + window.scrollY;
+      span = box.height - innerHeight;
+      read();
     };
-    read();
+    measure();
+    const seen = new ResizeObserver(measure);
+    seen.observe(document.body);
     window.addEventListener("scroll", read, { passive: true });
-    return () => window.removeEventListener("scroll", read);
+    return () => {
+      seen.disconnect();
+      window.removeEventListener("scroll", read);
+    };
   }, [items.length]);
 
   const go = (i: number) => {
@@ -42,19 +67,7 @@ export function Parade({ items }: { items: ParadeItem[] }) {
       <div className="parade-pin">
         <div className="parade-text">
           {items.map(({ team, next }, i) => (
-            <article key={team.slug} data-active={i === active || undefined} style={{ "--team": team.color, "--team-ink": team.ink } as React.CSSProperties}>
-              <Crest team={team} />
-              <h3>
-                {/* A number stays on the line of the word before it. */}
-                {team.name.split(/ (?!\d)/).map((word, k) => (
-                  <span className="w" key={k}><span style={{ "--i": k } as React.CSSProperties}>{word}</span></span>
-                ))}
-              </h3>
-              <p>Group {team.group}. {about(team) && `${about(team)}. `}{next}</p>
-              <Link href={`/teams/${team.slug}`} className="btn btn-team" tabIndex={i === active ? undefined : -1}>
-                Team page <Icon name="arrow" />
-              </Link>
-            </article>
+            <Slide key={team.slug} team={team} next={next} active={i === active} />
           ))}
         </div>
         <ol className="parade-codes">
